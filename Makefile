@@ -2,7 +2,7 @@ ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 export WINEPREFIX ?= $(HOME)/.local/share/wineprefixes/ets5
 
 .PHONY: all host host-server prefix dotnet mscoree fonts ets eibasc verify verify-cctor \
-	launch desktop client-up client-down server-up server-down probe check
+	launch desktop share share-drive share-down client-up client-down server-up server-down probe check
 
 all: host prefix dotnet mscoree fonts
 
@@ -41,6 +41,15 @@ launch:
 
 desktop:
 	$(ROOT)/scripts/install-desktop.sh
+
+share:
+	$(ROOT)/scripts/70-share.sh up
+
+share-drive:
+	$(ROOT)/scripts/70-share.sh drive
+
+share-down:
+	$(ROOT)/scripts/70-share.sh down
 
 client-up:
 	$(ROOT)/scripts/compose.sh client up -d
