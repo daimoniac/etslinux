@@ -28,7 +28,8 @@ Run from the repository root. The prefix defaults to
 7. `make verify` and then `make verify-cctor`
 8. Attach the stick (`make server-up` and `make client-up`, or plug it in).
 9. `make launch`
-10. Optional: `make desktop`, `make probe`
+10. Optional: `make desktop`, `make probe`, `make share` (macOS/iOS file
+    exchange; needs `SHARE_BIND_ADDRESS` in `.env`)
 
 Each script is safe to re-run. They refuse to edit the prefix while
 `ETS5N.exe` or `ETS6N.exe` is running. `ETS_REINSTALL=1` is required to run
@@ -61,6 +62,7 @@ is a failed download, not a warning.
 | `make verify-cctor` | The line `cctor OK`. |
 | `make eibasc` | `Common Files\EIBA sc\EIBA.Interop.EtecDOM.dll`, `ETS5\EtecRedirect.dll.manifest`, and `ETS5\EIBA.Interop.EtecDOM.dll` all exist. |
 | `make probe` | Built with `i686-w64-mingw32-gcc`. Under the prefix it prints `RESULT: dongle found via the full ETS enumeration chain` and `OPEN   : OK`. |
+| `make share` | `testparm -s` lists `[ETS]`. `smbclient -L <SHARE_BIND_ADDRESS> -U $USER` lists it. `dosdevices/x:` points at `SHARE_DIR`. A file saved from the Mac shows up under `X:\` in ETS. |
 | `make launch` | The ETS window is still mapped after the launching shell has exited. The status bar names the license tier. |
 
 `lsusb` listing `2a07:0102` is not one of these.
@@ -190,6 +192,16 @@ native `usbip attach` beside it will fight over the same device.
 **Installer scope.** `make ets` is a quiet Burn install. Confirm
 `drive_c/Program Files (x86)/ETS5/ETS5.exe` exists. The log is
 `drive_c/ets5-install.log` inside the prefix.
+
+**File exchange with macOS/iOS.** `make share` is plain Samba on the host,
+not a container. It writes `/etc/samba/ets-linux-global.conf` and
+`ets-linux-share.conf` and adds two marked `include` lines to
+`smb.conf`; `make share-down` removes exactly those. It refuses when
+`smb.conf` already sets `interfaces`, because changing that would change
+who reaches other shares. Bind to the LAN address, never `0.0.0.0`. The
+Samba password is typed into `smbpasswd`; do not put it in `.env`. The
+drive letter is a symlink in `dosdevices`; it is not created while ETS
+runs; start ETS afterwards so it sees the new drive.
 
 ## HID probe
 

@@ -77,6 +77,35 @@ MQTT is optional. Set `MQTT_OPTIONS` in each machine's own `.env` (different
 broker users). Empty means USB/IP without self-heal: after a server restart
 you then run `docker exec rudy-client reload` yourself.
 
+## Exchanging files with a Mac or an iPhone/iPad
+
+`make share` creates `~/ETS-Austausch`, mounts it in the prefix as drive
+`X:`, and publishes it over SMB, which Finder and the iOS Files app speak
+without any extra app. Use it for `.knxproj` exports and imports, product
+catalogs (`.knxprod`), group-address CSVs, and printed reports.
+
+```sh
+cp .env.example .env      # if not done already
+# set SHARE_BIND_ADDRESS to this workstation's LAN address (ip -br addr)
+make share                # asks once for a Samba password
+```
+
+| Client | Connect |
+|---|---|
+| macOS | Finder → Go → Connect to Server → `smb://<address>/ETS` |
+| iOS / iPadOS | Files → `…` → Connect to Server → `smb://<address>/ETS` |
+| ETS | Export / import from `X:\` |
+
+Log in as your Linux user name with the Samba password. Samba listens only
+on `SHARE_BIND_ADDRESS` and loopback, SMB 2.1 or newer, and loads the Apple
+`fruit` extensions so Finder does not litter the folder with `._` files.
+If `ufw` is active, the script opens port 445 on that address only.
+
+`make share-drive` adds only the `X:` drive (no Samba, no sudo), for example
+when files reach that folder some other way (KDE Connect, a USB stick,
+iCloud or Nextcloud sync). `make share-down` removes the Samba configuration and the drive
+letter; the folder and its files stay.
+
 ## ETS3-era devices
 
 Some Application Programs still ship an ETS3-style "Baggage" plugin (for
@@ -131,6 +160,7 @@ scripts/ets5hash.py write ~/.local/share/wineprefixes/ets5/drive_c/ProgramData/K
 | `scripts/50-ets.sh` | ETS installer |
 | `scripts/35-eibasc.sh` | ETS3 Baggage-plugin compatibility layer (`EIBA.Interop.EtecDOM` and friends), optional |
 | `scripts/60-verify.sh` | Checkpoints |
+| `scripts/70-share.sh` | SMB exchange folder for macOS/iOS, drive `X:` in the prefix |
 | `bin/ets5` | Detached launcher |
 | `compose/client` | `rudy-client` |
 | `compose/server` | `rudy-server` |
@@ -145,6 +175,7 @@ failures that look like success.
 ```sh
 make client-down          # workstation
 make server-down          # dongle host
+make share-down           # if make share was used
 rm -rf ~/.local/share/wineprefixes/ets5
 sudo rm -f /etc/udev/rules.d/70-knx-ets-dongle.rules
 ```
